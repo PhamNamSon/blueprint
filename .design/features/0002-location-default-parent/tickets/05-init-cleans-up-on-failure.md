@@ -12,8 +12,8 @@ masking it with the cleanup failure.
 
 **Status:** ready-for-agent
 
-- [ ] A failure after the project directory is created removes the project directory and everything built inside it
-- [ ] Nothing created by the failed run survives on disk
-- [ ] Exit code is `1` on a mid-write failure
-- [ ] A failure during cleanup still exits `1` and reports the original error
-- [ ] A successful run is unaffected — no cleanup path executes
+- [x] A failure after the project directory is created removes the project directory and everything built inside it
+- [x] Nothing created by the failed run survives on disk
+- [x] Exit code is `1` on a mid-write failure
+- [x] A failure during cleanup still exits `1` and reports the original error
+- [x] A successful run is unaffected — no cleanup path executes

@@ -10,8 +10,8 @@ the command exist and makes its argument surface reject malformed calls.
 
 **Status:** ready-for-agent
 
-- [ ] A `blueprint` console script is on `PATH` after installing the package
-- [ ] `blueprint` with no arguments exits `2` and prints usage
-- [ ] `blueprint <unknown-subcommand>` exits `2`
-- [ ] `blueprint init` with no project name exits `2`
-- [ ] No filesystem changes occur on any of the above
+- [x] A `blueprint` console script is on `PATH` after installing the package
+- [x] `blueprint` with no arguments exits `2` and prints usage
+- [x] `blueprint <unknown-subcommand>` exits `2`
+- [x] `blueprint init` with no project name exits `2`
+- [x] No filesystem changes occur on any of the above

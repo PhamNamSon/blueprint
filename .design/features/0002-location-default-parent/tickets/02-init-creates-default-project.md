@@ -10,12 +10,12 @@ directory path, and exits `0`.
 
 **Status:** ready-for-agent
 
-- [ ] Project directory is created at `<default-parent>/<project_name>/`
-- [ ] `.design/adr/` exists inside the project
-- [ ] `.design/features/` exists inside the project
-- [ ] First feature directory is `0001-init`
-- [ ] `0001-init/spec.md` exists and is exactly 0 bytes
-- [ ] `0001-init/tickets/` exists and is empty
-- [ ] Nothing else is created at the project root
-- [ ] stdout is exactly one line: `create project '<name>' at <path>`
-- [ ] Exit code is `0`
+- [x] Project directory is created at `<default-parent>/<project_name>/`
+- [x] `.design/adr/` exists inside the project
+- [x] `.design/features/` exists inside the project
+- [x] First feature directory is `0001-init`
+- [x] `0001-init/spec.md` exists and is exactly 0 bytes
+- [x] `0001-init/tickets/` exists and is empty
+- [x] Nothing else is created at the project root
+- [x] stdout is exactly one line: `create project '<name>' at <path>`
+- [x] Exit code is `0`

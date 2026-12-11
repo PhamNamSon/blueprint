@@ -11,6 +11,8 @@ DESIGN_DIR = ".design"
 ADR_DIR = "adr"
 FEATURES_DIR = "features"
 SPEC_FILE = "spec.md"
+README_FILE = "README.md"
+GITIGNORE_FILE = ".gitignore"
 TICKETS_DIR = "tickets"
 
 FIRST_FEATURE_NUMBER = "0001"
@@ -39,3 +41,11 @@ def spec_path(feature: Path) -> Path:
 
 def tickets_path(feature: Path) -> Path:
     return feature / TICKETS_DIR
+
+
+def readme_path(project: Path) -> Path:
+    return project / README_FILE
+
+
+def gitignore_path(project: Path) -> Path:
+    return project / GITIGNORE_FILE

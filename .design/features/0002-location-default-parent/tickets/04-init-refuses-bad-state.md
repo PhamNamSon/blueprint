@@ -14,13 +14,13 @@ unquoted `blueprint init my project` creates a project named `my` with
 
 **Status:** ready-for-agent
 
-- [ ] A missing parent (default or `--location`) exits `1` and creates nothing
-- [ ] The parent chain is never created by `init`
-- [ ] A pre-existing directory at the target path exits `1` and leaves it untouched
-- [ ] A pre-existing regular file at the target path exits `1` and leaves it untouched
-- [ ] A pre-existing symlink at the target path — dangling or not — exits `1` and is not followed
-- [ ] The existence check treats any filesystem entry as "exists", never only directories
-- [ ] `blueprint init 'my project'` creates a project named `my project`
-- [ ] Unquoted `blueprint init my project` creates a project named `my` with first feature `project`
-- [ ] Neither spacing form exits `2`; a name with a space is never rejected by the tool
-- [ ] Nothing is written to disk on any of the above failures
+- [x] A missing parent (default or `--location`) exits `1` and creates nothing
+- [x] The parent chain is never created by `init`
+- [x] A pre-existing directory at the target path exits `1` and leaves it untouched
+- [x] A pre-existing regular file at the target path exits `1` and leaves it untouched
+- [x] A pre-existing symlink at the target path — dangling or not — exits `1` and is not followed
+- [x] The existence check treats any filesystem entry as "exists", never only directories
+- [x] `blueprint init 'my project'` creates a project named `my project`
+- [x] Unquoted `blueprint init my project` creates a project named `my` with first feature `project`
+- [x] Neither spacing form exits `2`; a name with a space is never rejected by the tool
+- [x] Nothing is written to disk on any of the above failures
