@@ -14,7 +14,11 @@ def normalize_parent(parent: str) -> str:
 
 
 def init_project(
-    parent: str, name: str, feature_name: str | None, mode: str
+    parent: str,
+    name: str,
+    feature_name: str | None,
+    mode: str,
+    context_name: str | None = None,
 ) -> Path:
     parent = normalize_parent(parent)
     project = Path(os.path.join(parent, name))
@@ -30,11 +34,12 @@ def init_project(
         if feature_name is not None
         else layout.DEFAULT_FEATURE_NAME
     )
-    feature = layout.feature_dir(project, layout.FIRST_FEATURE_NUMBER, fname)
-    adr = layout.adr_path(project, layout.FIRST_FEATURE_NUMBER, fname)
 
     try:
-        _build(project, feature, adr, name, mode)
+        if context_name is None:
+            _build_plain(project, fname, name, mode)
+        else:
+            _build_context_rooted(project, context_name, fname, name, mode)
     except (OSError, subprocess.CalledProcessError) as exc:
         _cleanup(project)
         raise ScaffoldError(_describe(exc)) from exc
@@ -42,28 +47,69 @@ def init_project(
     return project
 
 
-def _build(
-    project: Path, feature: Path, adr: Path, name: str, mode: str
-) -> None:
+def _finish_project(project: Path, name: str) -> None:
+    _git(project, "init", "-b", "main")
+    _git(project, "add", "-A")
+    _git(project, "commit", "-m", f"init {name}")
+
+
+def _build_common(project: Path, name: str, mode: str) -> None:
     project.mkdir()
     layout.design_root(project).mkdir()
     layout.adr_dir(project).mkdir()
-    layout.features_dir(project).mkdir()
-    feature.mkdir()
-    layout.spec_path(feature).touch()
-    layout.tickets_path(feature).mkdir()
-    adr.touch()
     layout.config_path(project).write_text(
         layout.CONFIG_CONTENT[mode], encoding="utf-8"
     )
     layout.readme_path(project).write_text(f"# {name}\n", encoding="utf-8")
     layout.gitignore_path(project).touch()
 
+
+def _build_plain(project: Path, fname: str, name: str, mode: str) -> None:
+    _build_common(project, name, mode)
+    layout.features_dir(project).mkdir()
+    _write_feature_pair(
+        layout.feature_dir(project, layout.FIRST_FEATURE_NUMBER, fname),
+        layout.adr_path(project, layout.FIRST_FEATURE_NUMBER, fname),
+    )
+
     _git(project, "init", "-b", "main")
     if mode == layout.MODE_WORK:
         _exclude_design(project)
     _git(project, "add", "-A")
     _git(project, "commit", "-m", f"init {name}")
+
+
+def _build_context_rooted(
+    project: Path, context_name: str, fname: str, name: str, mode: str
+) -> None:
+    _build_common(project, name, mode)
+    # Root adr/ holds system-wide decisions; 0001-init.md is planted, unpaired.
+    layout.adr_path(project, layout.FIRST_FEATURE_NUMBER, layout.DEFAULT_FEATURE_NAME).touch()
+    layout.contexts_dir(project).mkdir()
+    context_root = layout.context_dir(project, context_name)
+    context_root.mkdir()
+    layout.context_glossary_path(context_root).touch()
+    layout.context_adr_dir(context_root).mkdir()
+    layout.context_features_dir(context_root).mkdir()
+    _write_feature_pair(
+        layout.context_feature_dir(
+            context_root, layout.FIRST_FEATURE_NUMBER, fname
+        ),
+        layout.context_adr_path(context_root, layout.FIRST_FEATURE_NUMBER, fname),
+    )
+
+    _git(project, "init", "-b", "main")
+    if mode == layout.MODE_WORK:
+        _exclude_design(project)
+    _git(project, "add", "-A")
+    _git(project, "commit", "-m", f"init {name}")
+
+
+def _write_feature_pair(feature: Path, adr: Path) -> None:
+    feature.mkdir()
+    layout.spec_path(feature).touch()
+    layout.tickets_path(feature).mkdir()
+    adr.touch()
 
 
 def _exclude_design(project: Path) -> None:
@@ -161,24 +207,21 @@ def _scan(entries_dir: Path, kind: str, label: str) -> dict[int, str]:
     return found
 
 
-def check_pairing(project: Path) -> tuple[dict[int, str], dict[int, str]]:
-    design = layout.design_root(project)
-    if not design.is_dir():
-        raise ScaffoldError(f"not a project (missing .design/): {project}")
-    features = layout.features_dir(project)
-    adrs = layout.adr_dir(project)
+def _check_pairing(
+    features: Path, adrs: Path, feature_label: str, adr_label: str
+) -> tuple[dict[int, str], dict[int, str]]:
     if not features.is_dir():
-        raise ScaffoldError(f"missing .design/features/ in {project}")
+        raise ScaffoldError(f"missing {feature_label}")
     if not adrs.is_dir():
-        raise ScaffoldError(f"missing .design/adr/ in {project}")
+        raise ScaffoldError(f"missing {adr_label}")
 
-    feature_map = _scan(features, "dir", ".design/features/")
-    adr_map = _scan(adrs, "file", ".design/adr/")
+    feature_map = _scan(features, "dir", feature_label)
+    adr_map = _scan(adrs, "file", adr_label)
 
     for number, slug in sorted(feature_map.items()):
         if number not in adr_map:
             raise ScaffoldError(
-                f"feature {number:0{layout.NUMBER_WIDTH}d}-{slug} has no ADR in .design/adr/"
+                f"feature {number:0{layout.NUMBER_WIDTH}d}-{slug} has no ADR in {adr_label}"
             )
         if adr_map[number] != slug:
             raise ScaffoldError(
@@ -188,18 +231,106 @@ def check_pairing(project: Path) -> tuple[dict[int, str], dict[int, str]]:
     for number, slug in sorted(adr_map.items()):
         if number not in feature_map:
             raise ScaffoldError(
-                f"ADR {number:0{layout.NUMBER_WIDTH}d}-{slug} has no feature in .design/features/"
+                f"ADR {number:0{layout.NUMBER_WIDTH}d}-{slug} has no feature in {feature_label}"
             )
     return feature_map, adr_map
 
 
+def check_pairing(project: Path) -> tuple[dict[int, str], dict[int, str]]:
+    design = layout.design_root(project)
+    if not design.is_dir():
+        raise ScaffoldError(f"not a project (missing .design/): {project}")
+    return _check_pairing(
+        layout.features_dir(project),
+        layout.adr_dir(project),
+        ".design/features/",
+        ".design/adr/",
+    )
+
+
+def _next_feature_number(
+    feature_map: dict[int, str], adr_map: dict[int, str]
+) -> str:
+    highest = max([*feature_map, *adr_map], default=0)
+    return f"{highest + 1:0{layout.NUMBER_WIDTH}d}"
+
+
+def _require_context_rooted(project: Path) -> Path:
+    design = layout.design_root(project)
+    if not design.is_dir():
+        raise ScaffoldError(f"not a project (missing .design/): {project}")
+    contexts = layout.contexts_dir(project)
+    if not contexts.is_dir():
+        raise ScaffoldError(
+            f"not a context-rooted project (missing .design/contexts/): {project}"
+        )
+    return contexts
+
+
+def context_rooted(project: Path) -> bool:
+    return layout.contexts_dir(project).is_dir()
+
+
+def create_context(
+    project: Path, context_name: str, feature_name: str | None = None
+) -> Path:
+    _require_context_rooted(project)
+    context_root = layout.context_dir(project, context_name)
+    if os.path.lexists(context_root):
+        raise ScaffoldError(f"context already exists: {context_root}")
+
+    try:
+        context_root.mkdir()
+        layout.context_glossary_path(context_root).touch()
+        layout.context_adr_dir(context_root).mkdir()
+        layout.context_features_dir(context_root).mkdir()
+        if feature_name is not None:
+            _write_feature_pair(
+                layout.context_feature_dir(
+                    context_root, layout.FIRST_FEATURE_NUMBER, feature_name
+                ),
+                layout.context_adr_path(
+                    context_root, layout.FIRST_FEATURE_NUMBER, feature_name
+                ),
+            )
+    except OSError as exc:
+        shutil.rmtree(context_root, ignore_errors=True)
+        raise ScaffoldError(_describe(exc)) from exc
+
+    return context_root
+
+
+def context_feature_project(
+    project: Path, context_name: str, name: str
+) -> Path:
+    context_root = _require_context_rooted(project) / context_name
+    if not context_root.is_dir() or context_root.is_symlink():
+        raise ScaffoldError(
+            f"context does not exist: {context_name} in {project}"
+        )
+    feature_map, adr_map = _check_pairing(
+        layout.context_features_dir(context_root),
+        layout.context_adr_dir(context_root),
+        f".design/contexts/{context_name}/features/",
+        f".design/contexts/{context_name}/adr/",
+    )
+    number = _next_feature_number(feature_map, adr_map)
+    feature = layout.context_feature_dir(context_root, number, name)
+    adr = layout.context_adr_path(context_root, number, name)
+    _write_feature_checked(feature, adr)
+    return feature
+
+
 def feature_project(project: Path, name: str) -> Path:
     feature_map, adr_map = check_pairing(project)
-    highest = max([*feature_map, *adr_map], default=0)
-    number = f"{highest + 1:0{layout.NUMBER_WIDTH}d}"
+    number = _next_feature_number(feature_map, adr_map)
     feature = layout.feature_dir(project, number, name)
     adr = layout.adr_path(project, number, name)
+    _write_feature_checked(feature, adr)
+    return feature
 
+
+def _write_feature_checked(feature: Path, adr: Path) -> None:
     try:
         feature.mkdir()
         layout.spec_path(feature).touch()
@@ -208,8 +339,6 @@ def feature_project(project: Path, name: str) -> Path:
     except OSError as exc:
         _remove_partial_feature(feature, adr)
         raise ScaffoldError(_describe(exc)) from exc
-
-    return feature
 
 
 def _remove_partial_feature(feature: Path, adr: Path) -> None:
