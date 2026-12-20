@@ -35,22 +35,35 @@ This puts the `blueprint` command on your `PATH`.
 ## Usage
 
 ```text
-blueprint init <project_name> [feature] [--location=<parent>]
+blueprint init <project_name> [feature] [--personal=<true|false>] [--location=<parent>]
 ```
 
 - `<project_name>` — the project directory to create (required).
 - `feature` — optional name for the first feature. Defaults to `init`, which
   creates `.design/features/0001-init/`.
+- `--personal=<true|false>` — the project's **Mode**. `true` (the default)
+  builds a **Personal project**; `false` a **Work project**. Only `true` and
+  `false` are accepted; anything else exits `2`. `--personal false` works too.
 - `--location=<parent>` — parent directory to create the project in. Defaults
-  to `/run/media/namson/workspace/personal`. `--location <parent>` works too.
+  to `/run/media/namson/workspace/personal` for a personal project and
+  `/run/media/namson/workspace/work` for a work project. `--location <parent>`
+  works too.
 
 The first feature is always numbered `0001`. Each feature directory holds a
 0-byte `spec.md` and an empty `tickets/` directory; the tool creates the
 containers and never writes into them.
 
+Every project also gets `.design/config.yaml`, whose entire content is exactly
+`type: personal\n` or `type: work\n` — the project's kind record.
+
 At the project root, `init` writes a `README.md` containing exactly
 `# <project_name>` and a 0-byte `.gitignore`, then runs `git init -b main`,
 `git add -A`, and `git commit -m "init <project_name>"`.
+
+In work mode `.design/` is appended to `.git/info/exclude` between `git init`
+and `git add -A`, so the first commit contains no `.design/` path at all. The
+exclusion stays local to the working copy: it never becomes a committed file,
+so a clone of a work project is code-only.
 
 ### Examples
 
@@ -81,7 +94,8 @@ create project 'my-project' at /run/media/namson/workspace/personal/my-project
   printing git's own error text.
 - Rollback means a host without a git identity costs a full build before it
   fails. That is a deliberate trade; see `.design/adr/0003-git-init.md`.
-- No GitHub, no network, no configuration files.
+- No GitHub, no network, no configuration files beyond the per-project
+  `.design/config.yaml` that records the project's kind (ADR 0004).
 
 ### Exit codes
 
@@ -106,7 +120,7 @@ Code lives in `src/blueprint/`:
 | File | Responsibility |
 |------|----------------|
 | `cli.py` | argument parser, dispatch, default parent |
-| `layout.py` | the one place that knows the project's on-disk shape |
+| `layout.py` | the one place that knows the project's on-disk shape, the default parent, and `config.yaml`'s content |
 | `scaffold.py` | creates the project directory, its containers, the root files, and the first commit |
 | `errors.py` | the scaffold error type |
 
@@ -119,4 +133,8 @@ PYTHONPATH=src python -m blueprint.cli init my-project --location=/tmp
 The `feature` subcommand is designed but not built yet. See
 `.design/features/0003-git-init/spec.md` for the current `init` scope.
 
-The repository has no tests yet.
+Tests live in `tests/` and use only the standard library:
+
+```bash
+PYTHONPATH=src python3 -m unittest discover -s tests
+```

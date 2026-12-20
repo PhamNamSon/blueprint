@@ -3,10 +3,23 @@
 import argparse
 import sys
 
-from . import scaffold
+from . import layout, scaffold
 from .errors import ScaffoldError
 
-DEFAULT_PARENT = "/run/media/namson/workspace/personal"
+
+def _mode_from_flag(value: str) -> str:
+    """Map the `--personal` value to a mode, explicitly.
+
+    argparse's own boolean coercion is not used: it treats any non-empty
+    string as truthy and would accept `--personal=false` as personal.
+    """
+    if value == "true":
+        return layout.MODE_PERSONAL
+    if value == "false":
+        return layout.MODE_WORK
+    raise ValueError(
+        f"invalid value {value!r}: choose 'true' or 'false'"
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -36,13 +49,29 @@ def build_parser() -> argparse.ArgumentParser:
         help="name of the first feature (default: init)",
     )
     p_init.add_argument(
+        "--personal",
+        default=None,
+        metavar="true|false",
+        help="true builds a personal project (the default), "
+        "false a work project (which keeps .design/ out of the commit)",
+    )
+    p_init.add_argument(
         "--location",
         default=None,
         metavar="<parent>",
-        help=f"parent directory to create the project in (default: {DEFAULT_PARENT})",
+        help="parent directory to create the project in "
+        f"(default: {layout.WORKSPACE_BASE}/<mode leaf>)",
     )
 
     return parser
+
+
+def _init_parser(parser: argparse.ArgumentParser) -> argparse.ArgumentParser:
+    """The `init` subparser, for error reporting without reaching inside argparse."""
+    for action in parser._actions:
+        if isinstance(action, argparse._SubParsersAction):
+            return action.choices["init"]
+    raise AssertionError("init subparser missing")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -50,10 +79,18 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.command == "init":
-        parent = args.location if args.location is not None else DEFAULT_PARENT
+        try:
+            mode = _mode_from_flag(
+                args.personal if args.personal is not None else "true"
+            )
+        except ValueError as exc:
+            _init_parser(parser).error(str(exc))  # exits 2 with a usage line
+        parent = (
+            args.location if args.location is not None else layout.default_parent(mode)
+        )
         try:
             project = scaffold.init_project(
-                parent, args.project_name, args.feature
+                parent, args.project_name, args.feature, mode
             )
         except ScaffoldError as exc:
             print(f"blueprint: error: {exc}", file=sys.stderr)

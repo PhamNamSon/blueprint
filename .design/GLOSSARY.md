@@ -47,11 +47,33 @@ Both are four-digit and both start at `0001`, so `.design/adr/0001-init.md` and
 Do not "fix" one to match the other; the counters are independent.
 
 **Parent**:
-The directory a **Project** is created in. A built-in default parent is used
-unless `--location` overrides it; either way the **Project**'s own directory
-is `<parent>/<project-name>/`. The tool never guesses a parent from the
-current directory or from an environment variable.
+The directory a **Project** is created in. A built-in default parent is chosen
+by the **Project**'s **Mode** — `<base>/personal` or `<base>/work` — unless
+`--location` overrides it; either way the **Project**'s own directory is
+`<parent>/<project-name>/`. The tool never guesses a parent from the current
+directory or from an environment variable.
 _Avoid_: Projects root, workspace root, base path, mount
+
+**Mode**:
+The kind of **Project**, either **Personal project** or **Work project**. Set
+once by `init` and recorded in the **Project**'s `config.yaml` for the life of
+the project.
+_Avoid_: Profile, flavour, environment
+
+**Personal project**:
+A **Project** whose **Design** tree is committed to the repository and whose
+default parent is the personal leaf of the base.
+
+**Work project**:
+A **Project** whose **Design** tree is kept out of the repository — created on
+disk but excluded from the working copy — and whose default parent is the work
+leaf of the base. Its design record is local to the machine.
+_Avoid_: Private project, internal project
+
+**Config**:
+The file `config.yaml` inside a **Project**'s **Design** tree, holding the
+**Project**'s **Mode** as a single `type` field. Written by `init`; currently
+read by nothing.
 
 **Command**:
 `blueprint`, invoked from anywhere on `PATH`, not from inside the project
