@@ -1,5 +1,3 @@
-"""Argument parser and dispatch for the `blueprint` command."""
-
 import argparse
 import sys
 
@@ -8,18 +6,11 @@ from .errors import ScaffoldError
 
 
 def _mode_from_flag(value: str) -> str:
-    """Map the `--personal` value to a mode, explicitly.
-
-    argparse's own boolean coercion is not used: it treats any non-empty
-    string as truthy and would accept `--personal=false` as personal.
-    """
     if value == "true":
         return layout.MODE_PERSONAL
     if value == "false":
         return layout.MODE_WORK
-    raise ValueError(
-        f"invalid value {value!r}: choose 'true' or 'false'"
-    )
+    raise ValueError(f"invalid value {value!r}: choose 'true' or 'false'")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -62,12 +53,33 @@ def build_parser() -> argparse.ArgumentParser:
         help="parent directory to create the project in "
         f"(default: {layout.WORKSPACE_BASE}/<mode leaf>)",
     )
+    p_feature = sub.add_parser(
+        "feature",
+        help="add a feature and its ADR to an existing project",
+        description="Add the next feature and its paired ADR to an existing project.",
+    )
+    p_feature.add_argument(
+        "project_name",
+        metavar="<project_name>",
+        help="name of the project directory",
+    )
+    p_feature.add_argument(
+        "feature",
+        metavar="<feature>",
+        help="name of the new feature",
+    )
+    p_feature.add_argument(
+        "--location",
+        default=None,
+        metavar="<parent>",
+        help="parent directory holding the project "
+        f"(default: the personal or work leaf under {layout.WORKSPACE_BASE})",
+    )
 
     return parser
 
 
 def _init_parser(parser: argparse.ArgumentParser) -> argparse.ArgumentParser:
-    """The `init` subparser, for error reporting without reaching inside argparse."""
     for action in parser._actions:
         if isinstance(action, argparse._SubParsersAction):
             return action.choices["init"]
@@ -84,9 +96,11 @@ def main(argv: list[str] | None = None) -> int:
                 args.personal if args.personal is not None else "true"
             )
         except ValueError as exc:
-            _init_parser(parser).error(str(exc))  # exits 2 with a usage line
+            _init_parser(parser).error(str(exc))
         parent = (
-            args.location if args.location is not None else layout.default_parent(mode)
+            args.location
+            if args.location is not None
+            else layout.default_parent(mode)
         )
         try:
             project = scaffold.init_project(
@@ -98,7 +112,18 @@ def main(argv: list[str] | None = None) -> int:
         print(f"create project '{args.project_name}' at {project}")
         return 0
 
-    # Unreachable: argparse rejects unknown subcommands with exit 2.
+    if args.command == "feature":
+        try:
+            project = scaffold.resolve_project(
+                args.project_name, args.location
+            )
+            scaffold.feature_project(project, args.feature)
+        except ScaffoldError as exc:
+            print(f"blueprint: error: {exc}", file=sys.stderr)
+            return 1
+        print(f"create feature '{args.feature}' at {args.project_name}")
+        return 0
+
     parser.print_usage(sys.stderr)
     return 2
 
