@@ -2,13 +2,6 @@ from .errors import UsageError
 
 
 def reorder(argv: list[str]) -> list[str]:
-    """Move options before the positionals so positional count is stable.
-
-    Keeps the subcommand name first, then every option token, then the
-    positionals in the order given. Every option must be written
-    --flag=value; a -- token without '=' or with an empty value raises
-    UsageError, except --help.
-    """
     if not argv:
         return argv
     options: list[str] = []

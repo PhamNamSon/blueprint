@@ -1,5 +1,4 @@
 import os
-import shutil
 from pathlib import Path
 
 from .. import layout
@@ -20,9 +19,7 @@ def _require_context_rooted(project: Path) -> Path:
     return contexts
 
 
-def resolve_context_root(
-    project: Path, context_name: str
-) -> Path:
+def resolve_context_root(project: Path, context_name: str) -> Path:
     contexts = _require_context_rooted(project)
     context_root = contexts / context_name
     if not context_root.is_dir() or context_root.is_symlink():

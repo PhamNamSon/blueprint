@@ -44,5 +44,6 @@ def exclude_design(project: Path) -> None:
         return
     separator = "" if not existing or existing.endswith("\n") else "\n"
     path.write_text(
-        f"{existing}{separator}{settings.WORK_EXCLUDE_LINE}\n", encoding="utf-8"
+        f"{existing}{separator}{settings.WORK_EXCLUDE_LINE}\n",
+        encoding="utf-8",
     )

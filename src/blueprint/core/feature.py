@@ -7,7 +7,6 @@ from .fs import remove_partial
 
 
 def _write_feature_pair(feature: Path, adr: Path) -> None:
-    """Create one feature dir + its ADR; roll back only what this call made."""
     created: list[Path] = []
     try:
         feature.mkdir()
@@ -29,7 +28,9 @@ def write_pair(feature: Path, adr: Path) -> None:
     _write_feature_pair(feature, adr)
 
 
-def _check_root_pairing(project: Path) -> tuple[dict[int, str], dict[int, str]]:
+def _check_root_pairing(
+    project: Path,
+) -> tuple[dict[int, str], dict[int, str]]:
     design = layout.design_root(project)
     if not design.is_dir():
         raise ScaffoldError(f"not a project (missing .design/): {project}")
