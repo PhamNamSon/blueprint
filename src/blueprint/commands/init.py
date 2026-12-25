@@ -11,9 +11,7 @@ def _mode_from_flag(value: str) -> str:
         return settings.MODE_PERSONAL
     if value == "false":
         return settings.MODE_WORK
-    raise UsageError(
-        f"invalid value {value!r}: choose 'true' or 'false'"
-    )
+    raise UsageError(f"invalid value {value!r}: choose 'true' or 'false'")
 
 
 def add_parser(sub):
@@ -47,7 +45,7 @@ def add_parser(sub):
     p.add_argument(
         "--personal",
         default=None,
-        metavar="true|false",
+        metavar="<true|false>",
         help="true builds a personal project (the default), "
         "false a work project (which keeps .design/ out of the commit)",
     )
@@ -57,8 +55,14 @@ def add_parser(sub):
 
 
 def run(args) -> str:
-    mode = _mode_from_flag(args.personal if args.personal is not None else "true")
-    parent = args.location if args.location is not None else settings.default_parent(mode)
+    mode = _mode_from_flag(
+        args.personal if args.personal is not None else "true"
+    )
+    parent = (
+        args.location
+        if args.location is not None
+        else settings.default_parent(mode)
+    )
     if args.third is not None:
         context_name, feature_name = args.second, args.third
     else:

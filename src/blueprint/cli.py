@@ -1,9 +1,19 @@
 import argparse
+import functools
+import re
 import sys
 
 from . import argv as argv_mod
 from .commands import COMMANDS
 from .errors import ScaffoldError, UsageError
+
+_ANSI = r"(?:\x1b\[[0-9;]*m)*"
+
+
+class EqualsFormatter(argparse.HelpFormatter):
+    def format_help(self):
+        pattern = rf"(--[\w-]+{_ANSI}) (?={_ANSI}(?:<|true\|))"
+        return re.sub(pattern, r"\1=", super().format_help())
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -13,7 +23,12 @@ def build_parser() -> argparse.ArgumentParser:
         allow_abbrev=False,
     )
     sub = parser.add_subparsers(
-        dest="command", required=True, metavar="<command>"
+        dest="command",
+        required=True,
+        metavar="<command>",
+        parser_class=functools.partial(
+            argparse.ArgumentParser, formatter_class=EqualsFormatter
+        ),
     )
     for command in COMMANDS:
         command.add_parser(sub)

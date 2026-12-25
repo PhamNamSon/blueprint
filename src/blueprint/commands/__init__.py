@@ -11,6 +11,6 @@ class Command:
 
 COMMANDS: tuple[Command, ...] = (
     Command("init", init.add_parser),
-    Command("feature", feature.add_parser),
     Command("context", context.add_parser),
+    Command("feature", feature.add_parser),
 )
