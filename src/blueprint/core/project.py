@@ -3,10 +3,10 @@ from pathlib import Path
 
 from .. import layout, settings
 from ..errors import ScaffoldError
-from . import context, feature, git
+from . import feature, git
 from .fs import normalize_parent, remove_partial
+from ..layout import FIRST_FEATURE_NUMBER
 
-FIRST_FEATURE_NUMBER = "0001"
 DEFAULT_FEATURE_NAME = "init"
 
 
@@ -110,9 +110,7 @@ def _build_context_rooted(
     layout.context_adr_dir(context_root).mkdir()
     layout.context_features_dir(context_root).mkdir()
     feature.write_pair(
-        layout.context_feature_dir(
-            context_root, FIRST_FEATURE_NUMBER, fname
-        ),
+        layout.context_feature_dir(context_root, FIRST_FEATURE_NUMBER, fname),
         layout.context_adr_path(context_root, FIRST_FEATURE_NUMBER, fname),
     )
     _commit_initial(project, name, mode)

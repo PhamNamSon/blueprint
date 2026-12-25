@@ -12,6 +12,7 @@ CONFIG_FILE = "config.yaml"
 GIT_EXCLUDE_FILE = "exclude"
 TICKETS_DIR = "tickets"
 NUMBER_WIDTH = 4
+FIRST_FEATURE_NUMBER = "0001"
 
 
 def design_root(project: Path) -> Path:
