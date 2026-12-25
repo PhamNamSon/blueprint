@@ -14,4 +14,4 @@ blueprint = "blueprint.cli:main"
 
 [tool.setuptools]
 package-dir = { "blueprint" = "src/blueprint" }
-packages = ["blueprint"]
+packages = ["blueprint", "blueprint.commands", "blueprint.core"]

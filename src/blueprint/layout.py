@@ -11,21 +11,11 @@ GITIGNORE_FILE = ".gitignore"
 CONFIG_FILE = "config.yaml"
 GIT_EXCLUDE_FILE = "exclude"
 TICKETS_DIR = "tickets"
-WORKSPACE_BASE = "/run/media/namson/workspace"
-MODE_PERSONAL = "personal"
-MODE_WORK = "work"
-CONFIG_CONTENT = {
-    MODE_PERSONAL: "type: personal\n",
-    MODE_WORK: "type: work\n",
-}
-WORK_EXCLUDE_LINE = ".design/"
-FIRST_FEATURE_NUMBER = "0001"
-DEFAULT_FEATURE_NAME = "init"
 NUMBER_WIDTH = 4
 
 
-def default_parent(mode: str) -> str:
-    return f"{WORKSPACE_BASE}/{mode}"
+def design_root(project: Path) -> Path:
+    return project / DESIGN_DIR
 
 
 def config_path(project: Path) -> Path:
@@ -34,10 +24,6 @@ def config_path(project: Path) -> Path:
 
 def git_exclude_path(project: Path) -> Path:
     return project / ".git" / "info" / GIT_EXCLUDE_FILE
-
-
-def design_root(project: Path) -> Path:
-    return project / DESIGN_DIR
 
 
 def adr_dir(project: Path) -> Path:
