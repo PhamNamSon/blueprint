@@ -43,15 +43,13 @@ def create_context(
         created.append(context_root)
         layout.context_glossary_path(context_root).touch()
         layout.context_adr_dir(context_root).mkdir()
-        layout.context_features_dir(context_root).mkdir()
         if feature_name is not None:
-            feature.write_pair(
-                layout.context_feature_dir(
-                    context_root, layout.FIRST_FEATURE_NUMBER, feature_name
-                ),
-                layout.context_adr_path(
-                    context_root, layout.FIRST_FEATURE_NUMBER, feature_name
-                ),
+            feature.write_feature(
+                layout.feature_folder(
+                    layout.context_adr_dir(context_root),
+                    layout.FIRST_FEATURE_NUMBER,
+                    feature_name,
+                )
             )
     except (OSError, ScaffoldError) as exc:
         remove_partial(created)

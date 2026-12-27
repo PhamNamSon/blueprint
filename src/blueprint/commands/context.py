@@ -9,7 +9,7 @@ def add_parser(sub):
     p = sub.add_parser(
         "context",
         help="add a context to a context-rooted project",
-        description="Add a new context (GLOSSARY.md, adr/, features/) to a "
+        description="Add a new context (GLOSSARY.md and adr/) to a "
         "context-rooted project, optionally with its first feature.",
         allow_abbrev=False,
     )

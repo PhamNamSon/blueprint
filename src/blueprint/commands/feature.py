@@ -9,8 +9,9 @@ NAME = "feature"
 def add_parser(sub):
     p = sub.add_parser(
         "feature",
-        help="add a feature and its ADR to an existing project",
-        description="Add the next feature and its paired ADR to an existing project.",
+        help="add a feature to an existing project",
+        description="Add the next feature folder (adr.md and spec.md) to an "
+        "existing project.",
         allow_abbrev=False,
     )
     p.add_argument(

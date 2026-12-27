@@ -5,7 +5,6 @@ from .. import layout, settings
 from ..errors import ScaffoldError
 from . import feature, git
 from .fs import normalize_parent, remove_partial
-from ..layout import FIRST_FEATURE_NUMBER
 
 DEFAULT_FEATURE_NAME = "init"
 
@@ -88,10 +87,10 @@ def _commit_initial(project: Path, name: str, mode: str) -> None:
 
 def _build_plain(project: Path, fname: str, name: str, mode: str) -> None:
     _build_common(project, name, mode)
-    layout.features_dir(project).mkdir()
-    feature.write_pair(
-        layout.feature_dir(project, FIRST_FEATURE_NUMBER, fname),
-        layout.adr_path(project, FIRST_FEATURE_NUMBER, fname),
+    feature.write_feature(
+        layout.feature_folder(
+            layout.adr_dir(project), layout.FIRST_FEATURE_NUMBER, fname
+        )
     )
     _commit_initial(project, name, mode)
 
@@ -100,17 +99,19 @@ def _build_context_rooted(
     project: Path, context_name: str, fname: str, name: str, mode: str
 ) -> None:
     _build_common(project, name, mode)
-    layout.adr_path(
-        project, FIRST_FEATURE_NUMBER, DEFAULT_FEATURE_NAME
+    layout.system_adr_path(
+        project, layout.FIRST_FEATURE_NUMBER, DEFAULT_FEATURE_NAME
     ).touch()
     layout.contexts_dir(project).mkdir()
     context_root = layout.context_dir(project, context_name)
     context_root.mkdir()
     layout.context_glossary_path(context_root).touch()
     layout.context_adr_dir(context_root).mkdir()
-    layout.context_features_dir(context_root).mkdir()
-    feature.write_pair(
-        layout.context_feature_dir(context_root, FIRST_FEATURE_NUMBER, fname),
-        layout.context_adr_path(context_root, FIRST_FEATURE_NUMBER, fname),
+    feature.write_feature(
+        layout.feature_folder(
+            layout.context_adr_dir(context_root),
+            layout.FIRST_FEATURE_NUMBER,
+            fname,
+        )
     )
     _commit_initial(project, name, mode)
